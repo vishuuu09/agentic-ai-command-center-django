@@ -1,159 +1,286 @@
-# Agentic AI Command Center — Django REST Framework
 
-A portfolio-ready backend that turns a natural-language business goal into a structured project plan, stores the project and tasks, and exposes secure REST APIs.
+# Agentic AI Command Center
 
-**Stack:** Python, Django, Django REST Framework, SimpleJWT, SQLite, OpenAI API (optional), Django ORM, Pytest-style Django tests.
+A Django REST Framework backend for AI-assisted project planning, task management, authentication, and audit tracking. The system converts user goals into structured project plans and tasks using a rule-based planning engine, with optional OpenAI integration.
 
-## What it does
+## Features
 
-- JWT authentication (access + refresh tokens).
-- User registration.
-- Project CRUD APIs.
-- Task CRUD APIs with priority and status.
-- AI planning endpoint: natural-language goal → project + actionable tasks.
-- Offline rule-based planner works without an API key.
-- Optional OpenAI planner via environment variables.
-- Owner-level data isolation: users can only access their own projects and tasks.
-- Audit events for project/task changes and AI plan generation.
-- Automated API tests.
-- Django admin interface.
+- **AI-Assisted Project Planning** – Generate structured projects and tasks from user goals.
+- **JWT Authentication** – Secure API access using access and refresh tokens.
+- **Project Management** – Create, retrieve, update, and delete projects.
+- **Task Management** – Create and manage tasks, priorities, and statuses.
+- **Audit Logging** – Track important project and task activities.
+- **User Data Isolation** – Users can access only their own projects and tasks.
+- **REST API** – Built with Django REST Framework.
+- **API Documentation** – Interactive Swagger UI and ReDoc documentation.
+- **Automated Testing** – Test API functionality, authentication, and user access restrictions.
+- **Dockerized Deployment** – Run the application inside a Docker container.
+- **Persistent Storage** – Docker volumes preserve SQLite database data across container recreation.
+- **LLM Integration** – Optional OpenAI integration with rule-based fallback.
 
-## 1. Run on Windows (PowerShell)
+## Tech Stack
 
-Open PowerShell in this project folder.
+- **Language:** Python
+- **Backend:** Django, Django REST Framework
+- **Authentication:** JWT, SimpleJWT
+- **Database:** SQLite
+- **AI Integration:** OpenAI API
+- **API Documentation:** drf-spectacular, Swagger UI, ReDoc
+- **Containerization:** Docker
+- **Testing:** Django Test Framework
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+## Architecture
+
+```text
+Client / Swagger UI
+        |
+        v
+Django REST Framework API
+        |
+        +---- JWT Authentication
+        |
+        +---- Project Management
+        |
+        +---- Task Management
+        |
+        +---- AI Planning Service
+        |        |
+        |        +---- Rule-Based Planner
+        |        |
+        |        +---- Optional OpenAI Integration
+        |
+        +---- Audit Logging
+        |
+        v
+SQLite Database
+        |
+        v
+Docker Persistent Volume
 ```
 
-If PowerShell blocks activation, run this once in the same terminal:
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register/` | Register a new user |
+| POST | `/api/auth/token/` | Obtain JWT tokens |
+| POST | `/api/auth/token/refresh/` | Refresh access token |
+| POST | `/api/ai/plan/` | Generate an AI-assisted project plan |
+| GET | `/api/projects/` | List user projects |
+| POST | `/api/projects/` | Create a project |
+| GET | `/api/projects/{id}/` | Retrieve project details |
+| PUT/PATCH | `/api/projects/{id}/` | Update project |
+| DELETE | `/api/projects/{id}/` | Delete project |
+| GET | `/api/projects/{id}/tasks/` | List project tasks |
+| POST | `/api/projects/{id}/tasks/` | Create project task |
+| GET | `/api/projects/{id}/audit/` | Retrieve project audit history |
+| GET | `/api/tasks/` | List user tasks |
+| GET | `/api/tasks/{id}/` | Retrieve task |
+| PATCH | `/api/tasks/{id}/` | Update task |
+| DELETE | `/api/tasks/{id}/` | Delete task |
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.10+
+- Git
+- Docker Desktop (optional)
+
+### Local Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/vishuuu09/agentic-ai-command-center-django.git
+cd agentic-ai-command-center-django
+```
+
+Create a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Activate it on Windows:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
 ```
 
 Install dependencies:
 
-```powershell
-python -m pip install --upgrade pip
+```bash
 pip install -r requirements.txt
 ```
 
-Create your local environment file:
+Create your environment file:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Create database tables and an admin user:
+Apply migrations:
 
-```powershell
-python manage.py makemigrations core
+```bash
 python manage.py migrate
-python manage.py createsuperuser
 ```
 
-Start the server:
+Run the development server:
 
-```powershell
+```bash
 python manage.py runserver
 ```
 
-API base URL: `http://127.0.0.1:8000/api/`  
-Admin: `http://127.0.0.1:8000/admin/`
+The API will be available at:
 
-## 2. Quick start: register and get a token
-
-Register a user:
-
-```powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/auth/register/ -ContentType "application/json" -Body '{"username":"vishal","email":"vishal@example.com","password":"StrongPass123!"}'
+```text
+http://127.0.0.1:8000/
 ```
 
-Get JWT tokens:
+## API Documentation
 
-```powershell
-$tokens = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/auth/token/ -ContentType "application/json" -Body '{"username":"vishal","password":"StrongPass123!"}'
-$access = $tokens.access
+Swagger UI:
+
+```text
+http://127.0.0.1:8000/api/docs/
 ```
 
-Call the AI planner:
+ReDoc:
 
-```powershell
-$headers = @{ Authorization = "Bearer $access" }
-$body = @{ goal = "Build an AI-powered customer support assistant"; context = "Use Django REST APIs, retrieval and human escalation" } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/ai/plan/ -Headers $headers -ContentType "application/json" -Body $body
+```text
+http://127.0.0.1:8000/api/redoc/
 ```
 
-The endpoint creates a Project and its Tasks in SQLite. It works offline by default.
+OpenAPI Schema:
 
-## 3. Optional OpenAI integration
-
-The project does not require an API key. To enable the optional LLM planner, edit `.env`:
-
-```env
-USE_OPENAI=True
-OPENAI_API_KEY=your_key_here
-OPENAI_MODEL=gpt-4o-mini
+```text
+http://127.0.0.1:8000/api/schema/
 ```
 
-Restart the server. If the LLM call fails, the planner automatically falls back to the offline planner.
+## Authentication
 
-Never commit `.env` or expose your API key in GitHub.
+The API uses JWT authentication.
 
-## 4. API endpoints
+Obtain tokens by sending a POST request to:
 
-All endpoints except registration and token endpoints require `Authorization: Bearer <access_token>`.
+```text
+/api/auth/token/
+```
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/auth/register/` | Register a user |
-| POST | `/api/auth/token/` | Obtain access + refresh JWT |
-| POST | `/api/auth/token/refresh/` | Refresh access token |
-| POST | `/api/ai/plan/` | Generate a project and tasks from a goal |
-| GET, POST | `/api/projects/` | List/create your projects |
-| GET, PUT, PATCH, DELETE | `/api/projects/{id}/` | Retrieve/update/delete a project |
-| GET | `/api/projects/{id}/audit/` | View project audit history |
-| POST | `/api/projects/{id}/tasks/` | Add a task to a project |
-| GET | `/api/tasks/` | List your tasks |
-| GET, PUT, PATCH, DELETE | `/api/tasks/{id}/` | Retrieve/update/delete a task |
+Example request:
 
-## 5. Run tests
+```json
+{
+    "username": "your_username",
+    "password": "your_password"
+}
+```
 
-Stop the server with `Ctrl+C`, then run:
+Use the access token in authenticated requests:
 
-```powershell
+```text
+Authorization: Bearer <access_token>
+```
+
+## AI Planning Workflow
+
+1. Submit a project goal and optional context.
+2. The planning service generates a structured plan.
+3. A project is created in the database.
+4. Tasks are generated with priorities and descriptions.
+5. Users manage task status through the REST API.
+6. Important actions are recorded in the audit log.
+
+The application supports an offline rule-based planner and optional OpenAI integration.
+
+## Running Tests
+
+Execute the automated test suite:
+
+```bash
 python manage.py test
 ```
 
-Expected: 5 tests pass.
+The test suite covers API functionality, project creation, AI planning, validation, task updates, and user access isolation.
 
-## 6. Example project structure
+## Docker Deployment
 
-```text
-agentic-ai-command-center-django/
-├── config/                 # Django settings and root URLs
-├── core/
-│   ├── management/         # Demo data command
-│   ├── migrations/
-│   ├── services/
-│   │   └── planner.py      # Offline + optional OpenAI planner
-│   ├── models.py           # Project, Task, AuditEvent
-│   ├── serializers.py      # DRF serializers
-│   ├── views.py            # API views and viewsets
-│   └── urls.py
-├── tests/
-├── .env.example
-├── manage.py
-└── requirements.txt
+Build the Docker image:
+
+```bash
+docker build -t agentic-ai-command-center .
 ```
 
-## 7. How to explain this in an interview
+Create a persistent volume:
 
-"I built a Django REST Framework backend for an AI project command center. Users authenticate using JWT and can manage projects and tasks through REST APIs. The AI planning endpoint accepts a natural-language goal and converts it into structured tasks. I implemented an offline planner so the workflow remains usable without an external LLM, with an optional OpenAI integration and fallback handling. I also added ownership-based data isolation, audit logging, serializers, and automated API tests."
+```bash
+docker volume create agentic-ai-data
+```
 
-## Important honesty note
+Run the container:
 
-The included planner is a working baseline and the OpenAI integration is optional. Before claiming advanced autonomous multi-agent orchestration, add and test real agent/tool execution. This project demonstrates Django, DRF, REST APIs, JWT, ORM, validation, persistence, testing, and an LLM-assisted planning workflow.
+```bash
+docker run -d \
+  --name agentic-ai-container \
+  -p 8000:8000 \
+  -e DB_PATH=/data/db.sqlite3 \
+  -v agentic-ai-data:/data \
+  agentic-ai-command-center
+```
+
+Check container logs:
+
+```bash
+docker logs agentic-ai-container
+```
+
+Access Swagger documentation:
+
+```text
+http://127.0.0.1:8000/api/docs/
+```
+
+### Persistent Storage
+
+The SQLite database is stored in a Docker volume mounted at `/data`.
+
+This ensures database records remain available when the application container is removed and recreated.
+
+Persistence was verified by recreating the Docker container and confirming that previously created users and projects remained accessible.
+
+## Environment Variables
+
+Configure environment variables in your `.env` file.
+
+| Variable | Description |
+|---|---|
+| `SECRET_KEY` | Django secret key |
+| `DEBUG` | Debug mode |
+| `ALLOWED_HOSTS` | Allowed application hosts |
+| `OPENAI_API_KEY` | Optional OpenAI API key |
+| `DB_PATH` | SQLite database path |
+
+Never commit credentials, API keys, or environment files to GitHub.
+
+## Future Improvements
+
+- PostgreSQL integration
+- Production deployment with Gunicorn
+- Redis and background task processing
+- Advanced multi-agent orchestration using LangGraph
+- Role-based permissions
+- Frontend dashboard
+- CI/CD pipeline
+- Cloud deployment
+
+## Author
+
+**Sai Vishal Mittapalli**
+
+- GitHub: [@vishuuu09](https://github.com/vishuuu09)
+- LinkedIn: [Sai Vishal Mittapalli](https://linkedin.com/in/sai-vishal-mittapalli-206676357/)
+
+---
+
+If you found this project useful, consider giving it a ⭐.
